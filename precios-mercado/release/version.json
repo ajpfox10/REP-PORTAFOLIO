@@ -1,7 +1,7 @@
 {
-    "versionCode":  3,
-    "versionName":  "0.3",
+    "versionCode":  4,
+    "versionName":  "0.4",
     "apk":  "https://raw.githubusercontent.com/ajpfox10/REP-PORTAFOLIO/main/precios-mercado/release/PreciosMercadoCentral.apk",
-    "sha256":  "1a0de0a90a9e23a9eaae558e1949fd50b8b97d0799acfbf3d41c7664c08bef82",
-    "notas":  "- La app avisa sola cuando hay una version nueva y se actualiza con un toque.\n- Precio por bulto: elegis Min., Modal, Max. u Otro."
+    "sha256":  "d0554d3e6e227b27a8dbdf0f7b99599731108434be0a8a9cca61b20f5f4a21ec",
+    "notas":  "- Mis pedidos: guarda el pedido con nombre y fecha.\n- Tilda cada producto cuando lo compras; muestra lo comprado y lo que falta.\n- Marcar todo como comprado, volver a pedir, compartir o borrar un pedido guardado."
 }

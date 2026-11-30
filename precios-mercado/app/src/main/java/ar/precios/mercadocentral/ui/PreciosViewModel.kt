@@ -9,6 +9,7 @@ import ar.precios.mercadocentral.data.AlmacenPedido
 import ar.precios.mercadocentral.data.InfoVersion
 import ar.precios.mercadocentral.data.ItemPedido
 import ar.precios.mercadocentral.data.Parser
+import ar.precios.mercadocentral.data.PedidoGuardado
 import ar.precios.mercadocentral.data.Precio
 import ar.precios.mercadocentral.data.clave
 import ar.precios.mercadocentral.data.descripcion
@@ -108,6 +109,55 @@ class PreciosViewModel(app: Application) : AndroidViewModel(app) {
     fun vaciarPedido() {
         _pedido.value = emptyMap()
         almacen.guardar(emptyList())
+    }
+
+    /** Tilda / destilda un producto del pedido actual como comprado. */
+    fun marcarComprado(clave: String, comprado: Boolean) {
+        val actual = _pedido.value[clave] ?: return
+        guardarItem(clave, actual.copy(comprado = comprado))
+    }
+
+    // ---- Mis pedidos (historial) ----
+
+    private val _historial = MutableStateFlow(almacen.leerHistorial())
+    val historial: StateFlow<List<PedidoGuardado>> = _historial
+
+    /** Pasa el pedido actual a "Mis pedidos" y deja el actual vacío para empezar otro. */
+    fun guardarPedido(nombre: String) {
+        val items = _pedido.value.values.toList()
+        if (items.isEmpty()) return
+        val ahora = System.currentTimeMillis()
+        val nuevo = PedidoGuardado(ahora, nombre.ifBlank { "Pedido" }, ahora, emptyList()).conItems(items, ahora)
+        cambiarHistorial { listOf(nuevo) + it }
+        vaciarPedido()
+    }
+
+    fun marcarItemGuardado(id: Long, clave: String, comprado: Boolean) = cambiarGuardado(id) { p ->
+        p.items.map { if (it.clave == clave) it.copy(comprado = comprado) else it }
+    }
+
+    /** Marca (o desmarca) todo el pedido como comprado. */
+    fun marcarTodoGuardado(id: Long, comprado: Boolean) = cambiarGuardado(id) { p ->
+        p.items.map { it.copy(comprado = comprado) }
+    }
+
+    fun borrarGuardado(id: Long) = cambiarHistorial { l -> l.filterNot { it.id == id } }
+
+    /** Copia los productos de un pedido guardado al pedido actual (sin tildar). */
+    fun repetirGuardado(id: Long) {
+        val p = _historial.value.firstOrNull { it.id == id } ?: return
+        _pedido.update { m -> m + p.items.associate { it.clave to it.copy(comprado = false) } }
+        almacen.guardar(_pedido.value.values)
+    }
+
+    private fun cambiarGuardado(id: Long, f: (PedidoGuardado) -> List<ItemPedido>) {
+        val ahora = System.currentTimeMillis()
+        cambiarHistorial { l -> l.map { if (it.id == id) it.conItems(f(it), ahora) else it } }
+    }
+
+    private fun cambiarHistorial(f: (List<PedidoGuardado>) -> List<PedidoGuardado>) {
+        _historial.update(f)
+        almacen.guardarHistorial(_historial.value)
     }
 
     private fun guardarItem(clave: String, item: ItemPedido) {

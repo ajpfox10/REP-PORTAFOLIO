@@ -1,5 +1,6 @@
 package ar.precios.mercadocentral.ui
 
+import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -24,6 +25,7 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
@@ -47,6 +49,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import ar.precios.mercadocentral.data.ItemPedido
 import ar.precios.mercadocentral.data.Precio
@@ -244,39 +247,32 @@ fun BarraPedido(items: Collection<ItemPedido>, onAbrir: () -> Unit) {
     }
 }
 
-/** Hoja con el detalle del pedido: cambiar cantidades, compartir o vaciar. */
+/** Hoja con el detalle del pedido: tildar comprados, cambiar cantidades, guardar, compartir o vaciar. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PedidoSheet(
     items: List<ItemPedido>,
     onCambiar: (clave: String, bultos: Int, kilos: Double) -> Unit,
+    onComprado: (clave: String, comprado: Boolean) -> Unit,
+    onGuardar: (nombre: String) -> Unit,
     onVaciar: () -> Unit,
     onCerrar: () -> Unit,
 ) {
     val ctx = LocalContext.current
     var confirmarVaciar by remember { mutableStateOf(false) }
-    val total = items.sumOf { it.subtotal }
+    var pedirNombre by remember { mutableStateOf(false) }
 
     ModalBottomSheet(onDismissRequest = onCerrar) {
         Column(Modifier.padding(horizontal = 16.dp)) {
             Text("Mi pedido", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text("Con el precio de bulto que elegiste para cada producto",
+            Text("Tildá cada producto cuando lo compres",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(8.dp))
         }
         LazyColumn(Modifier.weight(1f, fill = false)) {
             items(items, key = { it.clave }) { it ->
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    Row {
-                        Column(Modifier.weight(1f)) {
-                            Text(it.especie.lowercase().replaceFirstChar { c -> c.uppercase() },
-                                fontWeight = FontWeight.Medium)
-                            Text(it.descripcion, style = MaterialTheme.typography.bodySmall)
-                            Text("${it.tipoPrecio}: ${plata(it.precioBulto)} por bulto", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-                        }
-                        Text(plata(it.subtotal), fontWeight = FontWeight.Bold)
-                    }
+                FilaItemPedido(it, onComprado = { c -> onComprado(it.clave, c) }) {
                     Row(verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         MiniContador("bultos", it.bultos.toString(),
@@ -294,19 +290,14 @@ fun PedidoSheet(
             }
         }
         Column(Modifier.padding(16.dp).navigationBarsPadding()) {
-            Row {
-                Text("Total", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                Text(plata(total), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            }
-            Text("${items.sumOf { it.bultos }} bultos · ${num(items.sumOf { it.kilosTotales })} kg en total",
-                style = MaterialTheme.typography.bodySmall)
+            Totales(items)
             Spacer(Modifier.height(12.dp))
+            Button(onClick = { pedirNombre = true }, modifier = Modifier.fillMaxWidth()) {
+                Text("Guardar pedido en Mis pedidos")
+            }
+            Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = {
-                    val i = Intent(Intent.ACTION_SEND).setType("text/plain")
-                        .putExtra(Intent.EXTRA_TEXT, textoPedido(items))
-                    ctx.startActivity(Intent.createChooser(i, "Compartir pedido"))
-                }, modifier = Modifier.weight(1f)) {
+                OutlinedButton(onClick = { compartirPedido(ctx, "Pedido", items) }, modifier = Modifier.weight(1f)) {
                     Icon(Icons.Default.Share, null); Spacer(Modifier.width(6.dp)); Text("Compartir")
                 }
                 OutlinedButton(onClick = { confirmarVaciar = true }, modifier = Modifier.weight(1f)) {
@@ -314,6 +305,28 @@ fun PedidoSheet(
                 }
             }
         }
+    }
+
+    if (pedirNombre) {
+        var nombre by remember {
+            mutableStateOf("Pedido " + java.text.SimpleDateFormat("EEE d/M HH:mm", AR).format(java.util.Date()))
+        }
+        AlertDialog(
+            onDismissRequest = { pedirNombre = false },
+            title = { Text("Guardar pedido") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Pasa a Mis pedidos (ahí lo marcás como comprado) y el pedido actual queda vacío.",
+                        style = MaterialTheme.typography.bodySmall)
+                    OutlinedTextField(value = nombre, onValueChange = { nombre = it },
+                        label = { Text("Nombre") }, singleLine = true)
+                }
+            },
+            confirmButton = {
+                Button(onClick = { pedirNombre = false; onGuardar(nombre.trim()); onCerrar() }) { Text("Guardar") }
+            },
+            dismissButton = { TextButton(onClick = { pedirNombre = false }) { Text("Cancelar") } },
+        )
     }
 
     if (confirmarVaciar) {
@@ -329,6 +342,52 @@ fun PedidoSheet(
     }
 }
 
+/** Una fila de producto con su casilla de "comprado". `extra` = controles debajo (contadores). */
+@Composable
+internal fun FilaItemPedido(
+    it: ItemPedido,
+    onComprado: (Boolean) -> Unit,
+    extra: @Composable () -> Unit = {},
+) {
+    val tenue = if (it.comprado) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+    Row(Modifier.padding(start = 4.dp, end = 16.dp, top = 4.dp, bottom = 4.dp)) {
+        Checkbox(checked = it.comprado, onCheckedChange = onComprado)
+        Column(Modifier.weight(1f).padding(top = 6.dp)) {
+            Row {
+                Column(Modifier.weight(1f)) {
+                    Text(it.especie.lowercase().replaceFirstChar { c -> c.uppercase() },
+                        fontWeight = FontWeight.Medium, color = tenue,
+                        textDecoration = if (it.comprado) TextDecoration.LineThrough else null)
+                    Text(it.descripcion, style = MaterialTheme.typography.bodySmall, color = tenue)
+                    Text("${cantidadTexto(it.bultos, it.kilos)} · ${it.tipoPrecio} ${plata(it.precioBulto)}/bulto",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                }
+                Text(plata(it.subtotal), fontWeight = FontWeight.Bold, color = tenue)
+            }
+            extra()
+        }
+    }
+}
+
+/** Total, lo ya comprado y lo que falta. */
+@Composable
+internal fun Totales(items: List<ItemPedido>) {
+    val comprados = items.filter { it.comprado }
+    Row {
+        Text("Total", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+        Text(plata(items.sumOf { it.subtotal }), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+    }
+    Text("${items.sumOf { it.bultos }} bultos · ${num(items.sumOf { it.kilosTotales })} kg",
+        style = MaterialTheme.typography.bodySmall)
+    if (comprados.isNotEmpty()) {
+        Text(
+            "Comprado ${comprados.size} de ${items.size}: ${plata(comprados.sumOf { it.subtotal })}" +
+                " · falta ${plata(items.filterNot { it.comprado }.sumOf { it.subtotal })}",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary,
+        )
+    }
+}
+
 @Composable
 private fun MiniContador(unidad: String, valor: String, menos: () -> Unit, mas: () -> Unit) {
     OutlinedButton(onClick = menos, contentPadding = PaddingValues(0.dp), modifier = Modifier.size(36.dp)) { Text("−") }
@@ -336,10 +395,15 @@ private fun MiniContador(unidad: String, valor: String, menos: () -> Unit, mas: 
     OutlinedButton(onClick = mas, contentPadding = PaddingValues(0.dp), modifier = Modifier.size(36.dp)) { Text("+") }
 }
 
-private fun textoPedido(items: List<ItemPedido>) = buildString {
-    appendLine("Pedido – Mercado Central")
-    items.forEach {
-        appendLine("• ${it.especie} ${it.descripcion}: ${cantidadTexto(it.bultos, it.kilos)} = ${plata(it.subtotal)}")
+internal fun compartirPedido(ctx: Context, titulo: String, items: List<ItemPedido>) {
+    val texto = buildString {
+        appendLine("$titulo – Mercado Central")
+        items.forEach {
+            val marca = if (it.comprado) "✓" else "•"
+            appendLine("$marca ${it.especie} ${it.descripcion}: ${cantidadTexto(it.bultos, it.kilos)} = ${plata(it.subtotal)}")
+        }
+        appendLine("Total: ${plata(items.sumOf { it.subtotal })}")
     }
-    appendLine("Total: ${plata(items.sumOf { it.subtotal })}")
+    val i = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, texto)
+    ctx.startActivity(Intent.createChooser(i, "Compartir pedido"))
 }

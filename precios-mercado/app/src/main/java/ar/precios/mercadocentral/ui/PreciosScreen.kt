@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
@@ -77,6 +78,7 @@ fun PreciosScreen(vm: PreciosViewModel) {
     val pedido by vm.pedido.collectAsStateWithLifecycle()
     var elegido by remember { mutableStateOf<Precio?>(null) }
     var verPedido by remember { mutableStateOf(false) }
+    var verMisPedidos by remember { mutableStateOf(false) }
 
     elegido?.let { p ->
         CantidadDialog(
@@ -90,8 +92,21 @@ fun PreciosScreen(vm: PreciosViewModel) {
         PedidoSheet(
             items = pedido.values.toList(),
             onCambiar = vm::cambiarCantidad,
+            onComprado = vm::marcarComprado,
+            onGuardar = vm::guardarPedido,
             onVaciar = vm::vaciarPedido,
             onCerrar = { verPedido = false },
+        )
+    }
+    val historial by vm.historial.collectAsStateWithLifecycle()
+    if (verMisPedidos) {
+        MisPedidosSheet(
+            pedidos = historial,
+            onItemComprado = vm::marcarItemGuardado,
+            onTodoComprado = vm::marcarTodoGuardado,
+            onRepetir = vm::repetirGuardado,
+            onBorrar = vm::borrarGuardado,
+            onCerrar = { verMisPedidos = false },
         )
     }
     val act by vm.actualizacion.collectAsStateWithLifecycle()
@@ -114,6 +129,9 @@ fun PreciosScreen(vm: PreciosViewModel) {
                     }
                 },
                 actions = {
+                    IconButton(onClick = { verMisPedidos = true }) {
+                        Icon(Icons.AutoMirrored.Filled.List, contentDescription = "Mis pedidos")
+                    }
                     IconButton(onClick = vm::actualizar, enabled = !e.cargando) {
                         Icon(Icons.Default.Refresh, contentDescription = "Actualizar")
                     }

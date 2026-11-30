@@ -1,2 +1,3 @@
-- La app avisa sola cuando hay una version nueva y se actualiza con un toque.
-- Precio por bulto: elegis Min., Modal, Max. u Otro.
+- Mis pedidos: guarda el pedido con nombre y fecha.
+- Tilda cada producto cuando lo compras; muestra lo comprado y lo que falta.
+- Marcar todo como comprado, volver a pedir, compartir o borrar un pedido guardado.
