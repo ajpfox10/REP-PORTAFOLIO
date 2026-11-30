@@ -3,7 +3,10 @@ package ar.precios.mercadocentral.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import ar.precios.mercadocentral.BuildConfig
+import ar.precios.mercadocentral.data.Actualizador
 import ar.precios.mercadocentral.data.AlmacenPedido
+import ar.precios.mercadocentral.data.InfoVersion
 import ar.precios.mercadocentral.data.ItemPedido
 import ar.precios.mercadocentral.data.Parser
 import ar.precios.mercadocentral.data.Precio
@@ -19,6 +22,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.time.LocalDate
 
 data class EstadoUi(
@@ -82,12 +86,16 @@ class PreciosViewModel(app: Application) : AndroidViewModel(app) {
     val pedido: StateFlow<Map<String, ItemPedido>> = _pedido
 
     /** Anota (o borra, si ambas cantidades son 0) un producto con los precios del día elegido. */
-    fun ponerCantidad(p: Precio, rubro: Rubro, bultos: Int, kilos: Double) {
+    fun ponerCantidad(
+        p: Precio, rubro: Rubro, bultos: Int, kilos: Double, precioBulto: Double, tipoPrecio: String,
+    ) {
         val k = p.clave(rubro)
+        // El kilo suelto se cobra proporcional al precio de bulto elegido.
+        val precioKg = if (p.kg > 0) precioBulto / p.kg else p.modKg
         val item = ItemPedido(
             clave = k, rubro = rubro, especie = p.especie, descripcion = p.descripcion(),
-            envase = p.envase, kgBulto = p.kg, precioBulto = p.modBulto, precioKg = p.modKg,
-            bultos = bultos.coerceAtLeast(0), kilos = kilos.coerceAtLeast(0.0),
+            envase = p.envase, kgBulto = p.kg, precioBulto = precioBulto, precioKg = precioKg,
+            bultos = bultos.coerceAtLeast(0), kilos = kilos.coerceAtLeast(0.0), tipoPrecio = tipoPrecio,
         )
         guardarItem(k, item)
     }
@@ -127,4 +135,56 @@ class PreciosViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
     }
+
+    // ---- Actualización automática de la app ----
+
+    private val _actualizacion = MutableStateFlow(EstadoActualizacion())
+    val actualizacion: StateFlow<EstadoActualizacion> = _actualizacion
+
+    init {
+        buscarActualizacion(manual = false)
+    }
+
+    /** Se fija en GitHub si hay una versión más nueva. `manual` = lo pidió el usuario. */
+    fun buscarActualizacion(manual: Boolean) {
+        viewModelScope.launch {
+            if (manual) _actualizacion.value = EstadoActualizacion(buscando = true)
+            try {
+                val info = Actualizador.buscar(BuildConfig.VERSION_CODE)
+                _actualizacion.value = EstadoActualizacion(info = info, alDia = manual && info == null)
+            } catch (e: Exception) {
+                // En el chequeo automático no molesto con errores (p. ej. sin internet)
+                _actualizacion.value =
+                    if (manual) EstadoActualizacion(error = "No pude buscar actualizaciones: ${e.message}")
+                    else EstadoActualizacion()
+            }
+        }
+    }
+
+    fun bajarActualizacion() {
+        val info = _actualizacion.value.info ?: return
+        viewModelScope.launch {
+            _actualizacion.update { it.copy(bajando = true, error = null) }
+            try {
+                val destino = File(getApplication<Application>().cacheDir, "actualizacion/PreciosMercadoCentral.apk")
+                val f = Actualizador.bajarApk(info, destino)
+                _actualizacion.update { it.copy(bajando = false, apk = f) }
+            } catch (e: Exception) {
+                _actualizacion.update { it.copy(bajando = false, error = e.message ?: e.toString()) }
+            }
+        }
+    }
+
+    fun cerrarActualizacion() {
+        _actualizacion.value = EstadoActualizacion()
+    }
 }
+
+data class EstadoActualizacion(
+    val info: InfoVersion? = null,
+    val buscando: Boolean = false,
+    val bajando: Boolean = false,
+    val apk: File? = null,
+    val alDia: Boolean = false,
+    val error: String? = null,
+)

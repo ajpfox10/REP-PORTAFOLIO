@@ -1,0 +1,7 @@
+{
+    "versionCode":  3,
+    "versionName":  "0.3",
+    "apk":  "https://raw.githubusercontent.com/ajpfox10/REP-PORTAFOLIO/main/precios-mercado/release/PreciosMercadoCentral.apk",
+    "sha256":  "1a0de0a90a9e23a9eaae558e1949fd50b8b97d0799acfbf3d41c7664c08bef82",
+    "notas":  "- La app avisa sola cuando hay una version nueva y se actualiza con un toque.\n- Precio por bulto: elegis Min., Modal, Max. u Otro."
+}

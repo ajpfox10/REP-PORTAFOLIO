@@ -1,0 +1,2 @@
+- La app avisa sola cuando hay una version nueva y se actualiza con un toque.
+- Precio por bulto: elegis Min., Modal, Max. u Otro.

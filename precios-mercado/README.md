@@ -52,6 +52,30 @@ Deja **`PreciosMercadoCentral.apk`** en esta carpeta.
 > El APK está firmado con la clave de **debug**: sirve para instalarlo en tus celulares,
 > pero no para Play Store. Para publicarlo habría que crear una clave propia (keystore).
 
+## Actualizaciones automáticas
+
+Desde la 0.3 la app se fija al abrirse si hay una versión nueva (también con
+"Buscar actualización" al final de la lista). Si la hay, la baja, verifica el
+sha256 y la instala **encima** de la anterior: la reemplaza y conserva los datos.
+La primera vez Android pide habilitar "Permitir de esta fuente".
+
+Lee `release/version.json` del repo público en GitHub
+(`raw.githubusercontent.com/ajpfox10/REP-PORTAFOLIO/main/precios-mercado/release/`).
+
+**Para publicar una versión nueva:**
+
+1. Subir `versionCode` (+1) y `versionName` en `app/build.gradle.kts`.
+2. Escribir los cambios en `release/NOTAS.txt` (se muestran en el aviso).
+3. Correr **`publicar.cmd`**: compila, corre los tests y deja el APK y `version.json` en `release/`.
+4. Subir con `D:\Repositorios\sync-repos.cmd` y `git_sync.bat`.
+   A los pocos minutos las apps instaladas la ofrecen.
+
+> **Clave de firma:** todas las versiones se firman con la clave de `C:\android-tools\keys\`
+> (`precios-mercado.keystore` + `firma.properties` con `storeFile`, `storePassword`,
+> `keyAlias`, `keyPassword`). No está en el repo. **Hacer backup de esa carpeta**: si se pierde,
+> las versiones nuevas no se pueden instalar encima (habría que desinstalar la app,
+> perdiendo el pedido guardado).
+
 ## Preparar una PC nueva
 
 En esta PC ya está todo en `C:\android-tools`. En otra PC:

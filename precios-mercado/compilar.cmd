@@ -30,8 +30,8 @@ REM local.properties le dice a Gradle donde esta el SDK (no se sube a git)
 set "SDKFWD=%ANDROID_HOME:\=/%"
 > local.properties echo sdk.dir=%SDKFWD%
 
-set "TAREAS=testDebugUnitTest assembleDebug"
-if /i "%~1"=="rapido" set "TAREAS=assembleDebug"
+set "TAREAS=testDebugUnitTest assembleRelease"
+if /i "%~1"=="rapido" set "TAREAS=assembleRelease"
 
 echo === Compilando (%TAREAS%) ===
 call "%~dp0gradlew.bat" %TAREAS% --console=plain
@@ -42,7 +42,7 @@ if errorlevel 1 (
   exit /b 1
 )
 
-copy /y "app\build\outputs\apk\debug\app-debug.apk" "PreciosMercadoCentral.apk" >nul
+copy /y "app\build\outputs\apk\release\app-release.apk" "PreciosMercadoCentral.apk" >nul
 echo.
 echo [OK] APK listo: %CD%\PreciosMercadoCentral.apk
 echo      Pasalo al celular (WhatsApp, Drive o cable) y abrilo para instalar.

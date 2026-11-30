@@ -16,6 +16,8 @@ data class ItemPedido(
     val precioKg: Double,
     val bultos: Int,
     val kilos: Double,
+    /** Qué precio de bulto se eligió: "Mín.", "Modal", "Máx." u "Otro" (escrito a mano). */
+    val tipoPrecio: String = "Modal",
 ) {
     val subtotal: Double get() = bultos * precioBulto + kilos * precioKg
     /** Kilos totales: los sueltos más los que vienen en los bultos. */
@@ -50,6 +52,7 @@ class AlmacenPedido(context: Context) {
                     precioKg = o.getDouble("precioKg"),
                     bultos = o.getInt("bultos"),
                     kilos = o.getDouble("kilos"),
+                    tipoPrecio = o.optString("tipoPrecio", "Modal"),
                 )
             }.associateBy { it.clave }
         }.getOrDefault(emptyMap())
@@ -64,6 +67,7 @@ class AlmacenPedido(context: Context) {
                     .put("descripcion", it.descripcion).put("envase", it.envase)
                     .put("kgBulto", it.kgBulto).put("precioBulto", it.precioBulto)
                     .put("precioKg", it.precioKg).put("bultos", it.bultos).put("kilos", it.kilos)
+                    .put("tipoPrecio", it.tipoPrecio)
             )
         }
         prefs.edit().putString("items", arr.toString()).apply()

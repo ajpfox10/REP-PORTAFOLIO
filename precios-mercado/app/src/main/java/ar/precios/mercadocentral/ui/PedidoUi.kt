@@ -2,6 +2,8 @@ package ar.precios.mercadocentral.ui
 
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -24,6 +26,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -97,19 +100,38 @@ private fun Contador(
     }
 }
 
-/** Diálogo para elegir cuántos bultos y/o kilos llevo de un producto. */
+/** Diálogo para elegir el precio del bulto y cuántos bultos (y kilos sueltos) llevo. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CantidadDialog(
     precio: Precio,
     actual: ItemPedido?,
-    onGuardar: (bultos: Int, kilos: Double) -> Unit,
+    onGuardar: (bultos: Int, kilos: Double, precioBulto: Double, tipoPrecio: String) -> Unit,
     onCerrar: () -> Unit,
 ) {
-    var bultos by remember { mutableStateOf((actual?.bultos ?: 0).toString()) }
+    // Precios de bulto que publica el Mercado Central para este producto.
+    val opciones = listOf(
+        "Mín." to precio.minBulto, "Modal" to precio.modBulto, "Máx." to precio.maxBulto,
+    ).filter { it.second > 0 }
+    var tipo by remember {
+        mutableStateOf(actual?.tipoPrecio ?: if (precio.modBulto > 0) "Modal" else opciones.firstOrNull()?.first ?: "Otro")
+    }
+    var otro by remember {
+        mutableStateOf(if (actual?.tipoPrecio == "Otro") actual.precioBulto.toLong().toString() else "")
+    }
+    var bultos by remember { mutableStateOf((actual?.bultos ?: 1).toString()) }
     var kilos by remember { mutableStateOf(actual?.kilos?.takeIf { it > 0 }?.let(::num) ?: "0") }
+    var verKilos by remember { mutableStateOf((actual?.kilos ?: 0.0) > 0) }
+
+    val precioBulto = if (tipo == "Otro") {
+        leerNumero(otro.replace(".", ""))?.coerceAtLeast(0.0) ?: 0.0
+    } else {
+        opciones.firstOrNull { it.first == tipo }?.second ?: 0.0
+    }
+    val precioKg = if (precio.kg > 0) precioBulto / precio.kg else precio.modKg
     val b = bultos.toIntOrNull()?.coerceAtLeast(0) ?: 0
-    val k = leerNumero(kilos)?.coerceAtLeast(0.0) ?: 0.0
-    val subtotal = b * precio.modBulto + k * precio.modKg
+    val k = if (verKilos) leerNumero(kilos)?.coerceAtLeast(0.0) ?: 0.0 else 0.0
+    val subtotal = b * precioBulto + k * precioKg
 
     AlertDialog(
         onDismissRequest = onCerrar,
@@ -122,22 +144,52 @@ fun CantidadDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 val kgBulto = if (precio.kg > 0) " de ${num(precio.kg)} kg" else ""
-                Text(
-                    "Bulto (${precio.envase}$kgBulto): ${plata(precio.modBulto)}\nPor kilo: ${plata(precio.modKg)}",
-                    style = MaterialTheme.typography.bodySmall,
-                )
+                Text("Precio del bulto (${precio.envase}$kgBulto)", style = MaterialTheme.typography.labelMedium)
+                // Elegir cuál de los precios del bulto se paga
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    (opciones.map { it.first } + "Otro").forEach { t ->
+                        FilterChip(
+                            selected = tipo == t,
+                            onClick = { tipo = t },
+                            label = { Text(t, style = MaterialTheme.typography.labelSmall) },
+                        )
+                    }
+                }
+                if (tipo == "Otro") {
+                    OutlinedTextField(
+                        value = otro,
+                        onValueChange = { otro = it.filter(Char::isDigit) },
+                        label = { Text("Precio por bulto que pagás") },
+                        prefix = { Text("$ ") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    )
+                } else {
+                    Text(
+                        opciones.joinToString("   ") { "${it.first} ${plata(it.second)}" },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 Contador(
                     "Bultos", bultos, { bultos = it.filter(Char::isDigit) },
                     menos = { bultos = (b - 1).coerceAtLeast(0).toString() },
                     mas = { bultos = (b + 1).toString() },
                     decimal = false,
                 )
-                Contador(
-                    "Kilos sueltos", kilos, { kilos = it.filter { c -> c.isDigit() || c == ',' || c == '.' } },
-                    menos = { kilos = num((k - 1).coerceAtLeast(0.0)) },
-                    mas = { kilos = num(k + 1) },
-                    decimal = true,
-                )
+                if (verKilos) {
+                    Contador(
+                        "Kilos sueltos (${plata(precioKg)}/kg)", kilos,
+                        { kilos = it.filter { c -> c.isDigit() || c == ',' || c == '.' } },
+                        menos = { kilos = num((k - 1).coerceAtLeast(0.0)) },
+                        mas = { kilos = num(k + 1) },
+                        decimal = true,
+                    )
+                } else {
+                    TextButton(onClick = { verKilos = true }, contentPadding = PaddingValues(0.dp)) {
+                        Text("+ Agregar kilos sueltos")
+                    }
+                }
                 HorizontalDivider()
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Subtotal", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
@@ -152,14 +204,17 @@ fun CantidadDialog(
             }
         },
         confirmButton = {
-            Button(onClick = { onGuardar(b, k); onCerrar() }) {
+            Button(
+                onClick = { onGuardar(b, k, precioBulto, tipo); onCerrar() },
+                enabled = precioBulto > 0 || (b == 0 && k == 0.0),
+            ) {
                 Text(if (actual == null) "Agregar" else "Guardar")
             }
         },
         dismissButton = {
             Row {
                 if (actual != null) {
-                    TextButton(onClick = { onGuardar(0, 0.0); onCerrar() }) { Text("Quitar") }
+                    TextButton(onClick = { onGuardar(0, 0.0, precioBulto, tipo); onCerrar() }) { Text("Quitar") }
                 }
                 TextButton(onClick = onCerrar) { Text("Cancelar") }
             }
@@ -205,7 +260,7 @@ fun PedidoSheet(
     ModalBottomSheet(onDismissRequest = onCerrar) {
         Column(Modifier.padding(horizontal = 16.dp)) {
             Text("Mi pedido", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text("Precios modales del día en que agregaste cada producto",
+            Text("Con el precio de bulto que elegiste para cada producto",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(8.dp))
@@ -218,6 +273,7 @@ fun PedidoSheet(
                             Text(it.especie.lowercase().replaceFirstChar { c -> c.uppercase() },
                                 fontWeight = FontWeight.Medium)
                             Text(it.descripcion, style = MaterialTheme.typography.bodySmall)
+                            Text("${it.tipoPrecio}: ${plata(it.precioBulto)} por bulto", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                         }
                         Text(plata(it.subtotal), fontWeight = FontWeight.Bold)
                     }
@@ -226,10 +282,12 @@ fun PedidoSheet(
                         MiniContador("bultos", it.bultos.toString(),
                             { onCambiar(it.clave, it.bultos - 1, it.kilos) },
                             { onCambiar(it.clave, it.bultos + 1, it.kilos) })
-                        Spacer(Modifier.width(8.dp))
-                        MiniContador("kg", num(it.kilos),
-                            { onCambiar(it.clave, it.bultos, (it.kilos - 1).coerceAtLeast(0.0)) },
-                            { onCambiar(it.clave, it.bultos, it.kilos + 1) })
+                        if (it.kilos > 0) {
+                            Spacer(Modifier.width(8.dp))
+                            MiniContador("kg", num(it.kilos),
+                                { onCambiar(it.clave, it.bultos, (it.kilos - 1).coerceAtLeast(0.0)) },
+                                { onCambiar(it.clave, it.bultos, it.kilos + 1) })
+                        }
                     }
                 }
                 HorizontalDivider()

@@ -10,3 +10,5 @@ local.properties
 .idea/
 *.iml
 captures/
+# ...salvo el APK publicado para las actualizaciones automaticas
+!release/PreciosMercadoCentral.apk

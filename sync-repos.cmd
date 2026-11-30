@@ -72,7 +72,9 @@ robocopy "C:\apps\VETERINARIAPROD" "D:\Repositorios\VETERINARIAPROD" %DRY% /E /R
 
 echo.
 echo === precios-mercado (app Android) ===
-robocopy "C:\apps\precios-mercado" "D:\Repositorios\precios-mercado" %DRY% /E /R:1 /W:1 /NP /NDL /XD %XD% build .gradle .kotlin .idea /XF %XF% *.apk *.aab local.properties
+robocopy "C:\apps\precios-mercado" "D:\Repositorios\precios-mercado" %DRY% /E /R:1 /W:1 /NP /NDL /XD %XD% build .gradle .kotlin .idea precios-mercado /XF %XF% *.apk *.aab local.properties
+REM El APK publicado (release\) si va: de ahi se actualizan solas las apps instaladas
+robocopy "C:\apps\precios-mercado\release" "D:\Repositorios\precios-mercado\release" PreciosMercadoCentral.apk %DRY% /R:1 /W:1 /NP /NDL
 
 echo.
 echo === Redactar secretos conocidos (C:\apps\sync-secretos.txt) y claves en .py ===

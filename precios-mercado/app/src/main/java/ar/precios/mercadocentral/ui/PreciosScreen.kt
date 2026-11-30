@@ -36,6 +36,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -43,6 +44,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import ar.precios.mercadocentral.BuildConfig
 import ar.precios.mercadocentral.data.ItemPedido
 import ar.precios.mercadocentral.data.clave
 import androidx.compose.ui.Alignment
@@ -80,7 +82,7 @@ fun PreciosScreen(vm: PreciosViewModel) {
         CantidadDialog(
             precio = p,
             actual = pedido[p.clave(e.rubro)],
-            onGuardar = { b, k -> vm.ponerCantidad(p, e.rubro, b, k) },
+            onGuardar = { b, k, precio, tipo -> vm.ponerCantidad(p, e.rubro, b, k, precio, tipo) },
             onCerrar = { elegido = null },
         )
     }
@@ -92,6 +94,8 @@ fun PreciosScreen(vm: PreciosViewModel) {
             onCerrar = { verPedido = false },
         )
     }
+    val act by vm.actualizacion.collectAsStateWithLifecycle()
+    ActualizacionDialog(act, onBajar = vm::bajarActualizacion, onCerrar = vm::cerrarActualizacion)
 
     Scaffold(
         bottomBar = {
@@ -208,6 +212,12 @@ fun PreciosScreen(vm: PreciosViewModel) {
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                            TextButton(
+                                onClick = { vm.buscarActualizacion(manual = true) },
+                                modifier = Modifier.padding(horizontal = 8.dp),
+                            ) {
+                                Text("Versión ${BuildConfig.VERSION_NAME} · Buscar actualización")
+                            }
                         }
                     }
                 }
@@ -273,7 +283,7 @@ private fun Fila(p: Precio, enPedido: ItemPedido?, onClick: () -> Unit) {
                 ).joinToString(" · ")
                 Text(det, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(
-                    "Bulto: ${pesos(p.minBulto)} – ${pesos(p.maxBulto)}  (modal ${pesos(p.modBulto)})",
+                    "Bulto mín. ${pesos(p.minBulto)} · máx. ${pesos(p.maxBulto)}  ·  ${pesos(p.modKg)}/kg",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -281,12 +291,12 @@ private fun Fila(p: Precio, enPedido: ItemPedido?, onClick: () -> Unit) {
             Spacer(Modifier.width(8.dp))
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    pesos(p.modKg),
+                    pesos(p.modBulto),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
                 )
-                Text("por kg", style = MaterialTheme.typography.labelSmall)
+                Text("por bulto (modal)", style = MaterialTheme.typography.labelSmall)
             }
         }
     }
