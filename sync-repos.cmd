@@ -71,6 +71,10 @@ echo === VETERINARIAPROD ===
 robocopy "C:\apps\VETERINARIAPROD" "D:\Repositorios\VETERINARIAPROD" %DRY% /E /R:1 /W:1 /NP /NDL /XD %XD% /XF %XF%
 
 echo.
+echo === precios-mercado (app Android) ===
+robocopy "C:\apps\precios-mercado" "D:\Repositorios\precios-mercado" %DRY% /E /R:1 /W:1 /NP /NDL /XD %XD% build .gradle .kotlin .idea /XF %XF% *.apk *.aab local.properties
+
+echo.
 echo === Redactar secretos conocidos (C:\apps\sync-secretos.txt) y claves en .py ===
 if defined DRY echo   [dry] omitido en modo prueba
 if not defined DRY powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0sync-guard.ps1" -Mode Redact

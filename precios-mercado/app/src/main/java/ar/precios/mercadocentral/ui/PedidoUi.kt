@@ -1,0 +1,287 @@
+package ar.precios.mercadocentral.ui
+
+import android.content.Intent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import ar.precios.mercadocentral.data.ItemPedido
+import ar.precios.mercadocentral.data.Precio
+import ar.precios.mercadocentral.data.descripcion
+import java.text.NumberFormat
+import java.util.Locale
+
+private val AR = Locale("es", "AR")
+private val NUM = NumberFormat.getNumberInstance(AR).apply { maximumFractionDigits = 2 }
+private val PESOS = NumberFormat.getNumberInstance(AR).apply { maximumFractionDigits = 0 }
+internal fun plata(v: Double) = "$ " + PESOS.format(v)
+internal fun num(v: Double): String = NUM.format(v)
+private fun leerNumero(s: String) = s.replace(',', '.').toDoubleOrNull()
+
+/** Texto corto de la cantidad: "2 bultos + 5 kg". */
+internal fun cantidadTexto(bultos: Int, kilos: Double) = listOfNotNull(
+    if (bultos > 0) "$bultos ${if (bultos == 1) "bulto" else "bultos"}" else null,
+    if (kilos > 0) "${num(kilos)} kg" else null,
+).joinToString(" + ")
+
+/** Selector +/− con el número en el medio (se puede escribir). */
+@Composable
+private fun Contador(
+    etiqueta: String,
+    texto: String,
+    onTexto: (String) -> Unit,
+    menos: () -> Unit,
+    mas: () -> Unit,
+    decimal: Boolean,
+) {
+    Column {
+        Text(etiqueta, style = MaterialTheme.typography.labelMedium)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            FilledTonalButton(onClick = menos, contentPadding = PaddingValues(0.dp), modifier = Modifier.size(44.dp)) {
+                Text("−", style = MaterialTheme.typography.titleLarge)
+            }
+            OutlinedTextField(
+                value = texto,
+                onValueChange = onTexto,
+                singleLine = true,
+                textStyle = MaterialTheme.typography.titleMedium.copy(textAlign = TextAlign.Center),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Number,
+                ),
+                modifier = Modifier.width(96.dp).padding(horizontal = 6.dp),
+            )
+            FilledTonalButton(onClick = mas, contentPadding = PaddingValues(0.dp), modifier = Modifier.size(44.dp)) {
+                Text("+", style = MaterialTheme.typography.titleLarge)
+            }
+        }
+    }
+}
+
+/** Diálogo para elegir cuántos bultos y/o kilos llevo de un producto. */
+@Composable
+fun CantidadDialog(
+    precio: Precio,
+    actual: ItemPedido?,
+    onGuardar: (bultos: Int, kilos: Double) -> Unit,
+    onCerrar: () -> Unit,
+) {
+    var bultos by remember { mutableStateOf((actual?.bultos ?: 0).toString()) }
+    var kilos by remember { mutableStateOf(actual?.kilos?.takeIf { it > 0 }?.let(::num) ?: "0") }
+    val b = bultos.toIntOrNull()?.coerceAtLeast(0) ?: 0
+    val k = leerNumero(kilos)?.coerceAtLeast(0.0) ?: 0.0
+    val subtotal = b * precio.modBulto + k * precio.modKg
+
+    AlertDialog(
+        onDismissRequest = onCerrar,
+        title = {
+            Column {
+                Text(precio.especie.lowercase().replaceFirstChar { it.uppercase() })
+                Text(precio.descripcion(), style = MaterialTheme.typography.bodyMedium)
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                val kgBulto = if (precio.kg > 0) " de ${num(precio.kg)} kg" else ""
+                Text(
+                    "Bulto (${precio.envase}$kgBulto): ${plata(precio.modBulto)}\nPor kilo: ${plata(precio.modKg)}",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Contador(
+                    "Bultos", bultos, { bultos = it.filter(Char::isDigit) },
+                    menos = { bultos = (b - 1).coerceAtLeast(0).toString() },
+                    mas = { bultos = (b + 1).toString() },
+                    decimal = false,
+                )
+                Contador(
+                    "Kilos sueltos", kilos, { kilos = it.filter { c -> c.isDigit() || c == ',' || c == '.' } },
+                    menos = { kilos = num((k - 1).coerceAtLeast(0.0)) },
+                    mas = { kilos = num(k + 1) },
+                    decimal = true,
+                )
+                HorizontalDivider()
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Subtotal", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    Text(plata(subtotal), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                }
+                if (b > 0 && precio.kg > 0) {
+                    Text(
+                        "Total: ${num(k + b * precio.kg)} kg",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onGuardar(b, k); onCerrar() }) {
+                Text(if (actual == null) "Agregar" else "Guardar")
+            }
+        },
+        dismissButton = {
+            Row {
+                if (actual != null) {
+                    TextButton(onClick = { onGuardar(0, 0.0); onCerrar() }) { Text("Quitar") }
+                }
+                TextButton(onClick = onCerrar) { Text("Cancelar") }
+            }
+        },
+    )
+}
+
+/** Barra de abajo con el resumen del pedido. */
+@Composable
+fun BarraPedido(items: Collection<ItemPedido>, onAbrir: () -> Unit) {
+    Surface(color = MaterialTheme.colorScheme.primaryContainer, tonalElevation = 3.dp, onClick = onAbrir) {
+        Row(
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Default.ShoppingCart, null)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Mi pedido · ${items.size} ${if (items.size == 1) "producto" else "productos"}",
+                    fontWeight = FontWeight.Medium)
+                Text("${items.sumOf { it.bultos }} bultos · ${num(items.sumOf { it.kilosTotales })} kg",
+                    style = MaterialTheme.typography.bodySmall)
+            }
+            Text(plata(items.sumOf { it.subtotal }), style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+/** Hoja con el detalle del pedido: cambiar cantidades, compartir o vaciar. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PedidoSheet(
+    items: List<ItemPedido>,
+    onCambiar: (clave: String, bultos: Int, kilos: Double) -> Unit,
+    onVaciar: () -> Unit,
+    onCerrar: () -> Unit,
+) {
+    val ctx = LocalContext.current
+    var confirmarVaciar by remember { mutableStateOf(false) }
+    val total = items.sumOf { it.subtotal }
+
+    ModalBottomSheet(onDismissRequest = onCerrar) {
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            Text("Mi pedido", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text("Precios modales del día en que agregaste cada producto",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(8.dp))
+        }
+        LazyColumn(Modifier.weight(1f, fill = false)) {
+            items(items, key = { it.clave }) { it ->
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    Row {
+                        Column(Modifier.weight(1f)) {
+                            Text(it.especie.lowercase().replaceFirstChar { c -> c.uppercase() },
+                                fontWeight = FontWeight.Medium)
+                            Text(it.descripcion, style = MaterialTheme.typography.bodySmall)
+                        }
+                        Text(plata(it.subtotal), fontWeight = FontWeight.Bold)
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        MiniContador("bultos", it.bultos.toString(),
+                            { onCambiar(it.clave, it.bultos - 1, it.kilos) },
+                            { onCambiar(it.clave, it.bultos + 1, it.kilos) })
+                        Spacer(Modifier.width(8.dp))
+                        MiniContador("kg", num(it.kilos),
+                            { onCambiar(it.clave, it.bultos, (it.kilos - 1).coerceAtLeast(0.0)) },
+                            { onCambiar(it.clave, it.bultos, it.kilos + 1) })
+                    }
+                }
+                HorizontalDivider()
+            }
+        }
+        Column(Modifier.padding(16.dp).navigationBarsPadding()) {
+            Row {
+                Text("Total", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                Text(plata(total), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            }
+            Text("${items.sumOf { it.bultos }} bultos · ${num(items.sumOf { it.kilosTotales })} kg en total",
+                style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = {
+                    val i = Intent(Intent.ACTION_SEND).setType("text/plain")
+                        .putExtra(Intent.EXTRA_TEXT, textoPedido(items))
+                    ctx.startActivity(Intent.createChooser(i, "Compartir pedido"))
+                }, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Default.Share, null); Spacer(Modifier.width(6.dp)); Text("Compartir")
+                }
+                OutlinedButton(onClick = { confirmarVaciar = true }, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Default.Delete, null); Spacer(Modifier.width(6.dp)); Text("Vaciar")
+                }
+            }
+        }
+    }
+
+    if (confirmarVaciar) {
+        AlertDialog(
+            onDismissRequest = { confirmarVaciar = false },
+            title = { Text("¿Vaciar el pedido?") },
+            text = { Text("Se borran los ${items.size} productos anotados.") },
+            confirmButton = {
+                TextButton(onClick = { confirmarVaciar = false; onVaciar(); onCerrar() }) { Text("Vaciar") }
+            },
+            dismissButton = { TextButton(onClick = { confirmarVaciar = false }) { Text("Cancelar") } },
+        )
+    }
+}
+
+@Composable
+private fun MiniContador(unidad: String, valor: String, menos: () -> Unit, mas: () -> Unit) {
+    OutlinedButton(onClick = menos, contentPadding = PaddingValues(0.dp), modifier = Modifier.size(36.dp)) { Text("−") }
+    Text("$valor $unidad", Modifier.widthIn(min = 64.dp), textAlign = TextAlign.Center)
+    OutlinedButton(onClick = mas, contentPadding = PaddingValues(0.dp), modifier = Modifier.size(36.dp)) { Text("+") }
+}
+
+private fun textoPedido(items: List<ItemPedido>) = buildString {
+    appendLine("Pedido – Mercado Central")
+    items.forEach {
+        appendLine("• ${it.especie} ${it.descripcion}: ${cantidadTexto(it.bultos, it.kilos)} = ${plata(it.subtotal)}")
+    }
+    appendLine("Total: ${plata(items.sumOf { it.subtotal })}")
+}

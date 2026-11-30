@@ -1,0 +1,12 @@
+# Salidas de compilación de Android / Gradle
+build/
+.gradle/
+.kotlin/
+*.apk
+*.aab
+# Ruta del SDK de esta PC (la crea compilar.cmd)
+local.properties
+# IDE
+.idea/
+*.iml
+captures/

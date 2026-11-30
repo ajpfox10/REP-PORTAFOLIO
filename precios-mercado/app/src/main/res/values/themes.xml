@@ -1,0 +1,5 @@
+<resources>
+    <style name="Theme.Precios" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#2E7D32</item>
+    </style>
+</resources>
