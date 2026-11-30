@@ -71,10 +71,18 @@ Lee `release/version.json` del repo público en GitHub
    A los pocos minutos las apps instaladas la ofrecen.
 
 > **Clave de firma:** todas las versiones se firman con la clave de `C:\android-tools\keys\`
-> (`precios-mercado.keystore` + `firma.properties` con `storeFile`, `storePassword`,
+> (`precios-mercado-release.jks` desde la 0.7 + `firma.properties` con `storeFile`, `storePassword`,
 > `keyAlias`, `keyPassword`). No está en el repo. **Hacer backup de esa carpeta**: si se pierde,
 > las versiones nuevas no se pueden instalar encima (habría que desinstalar la app,
 > perdiendo el pedido guardado).
+
+## Página de descarga
+
+<https://ajpfox10.github.io/precios-mercado/> — botón de descarga y pasos para instalar
+(avisos de Chrome, "Permitir de esta fuente" y Play Protect). El código de la página está en
+`web/index.html` y se publica en el repo público `ajpfox10/precios-mercado` (GitHub Pages).
+El botón apunta al APK de `release/` en este repo, así que siempre baja la última versión
+publicada. Desde la app: menú ⋮ → "Compartir la app".
 
 ## Preparar una PC nueva
 

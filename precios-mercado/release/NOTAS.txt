@@ -1,2 +1,2 @@
-- Operadores del Mercado (menu de 3 puntos arriba): busca empresas por nombre, CUIT o puesto y filtra por nave. Muestra "Nave 11 - modulo 24" en vez de P11M24.
-- La Ayuda y Buscar actualizacion ahora estan en ese mismo menu.
+- IMPORTANTE: esta version tiene firma nueva. Para instalarla, primero desinstala la app anterior (se borra el pedido guardado) y despues instalala de nuevo desde ajpfox10.github.io/precios-mercado
+- Nuevo: menu de 3 puntos > Compartir la app, manda por WhatsApp el link de descarga.

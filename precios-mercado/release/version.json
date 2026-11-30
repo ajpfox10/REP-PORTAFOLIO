@@ -1,7 +1,7 @@
 {
-    "versionCode":  6,
-    "versionName":  "0.6",
+    "versionCode":  7,
+    "versionName":  "0.7",
     "apk":  "https://raw.githubusercontent.com/ajpfox10/REP-PORTAFOLIO/main/precios-mercado/release/PreciosMercadoCentral.apk",
-    "sha256":  "da1616a8bdf261a804be32995fb184c33c90b5b3cd02b4e229d822f8ff3befb8",
-    "notas":  "- Operadores del Mercado (menu de 3 puntos arriba): busca empresas por nombre, CUIT o puesto y filtra por nave. Muestra \"Nave 11 - modulo 24\" en vez de P11M24.\n- La Ayuda y Buscar actualizacion ahora estan en ese mismo menu."
+    "sha256":  "4b0aa822636bcaee4b7bdda72adc5625a18085e80d4bdfedf7282065069dfd38",
+    "notas":  "- IMPORTANTE: esta version tiene firma nueva. Para instalarla, primero desinstala la app anterior (se borra el pedido guardado) y despues instalala de nuevo desde ajpfox10.github.io/precios-mercado\n- Nuevo: menu de 3 puntos \u003e Compartir la app, manda por WhatsApp el link de descarga."
 }

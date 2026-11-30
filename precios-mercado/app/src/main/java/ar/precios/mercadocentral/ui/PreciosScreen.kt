@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -58,6 +59,7 @@ import ar.precios.mercadocentral.data.clave
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -82,6 +84,7 @@ private fun normalizar(s: String) =
 @Composable
 fun PreciosScreen(vm: PreciosViewModel) {
     val e by vm.estado.collectAsStateWithLifecycle()
+    val ctx = LocalContext.current
     val pedido by vm.pedido.collectAsStateWithLifecycle()
     var elegido by remember { mutableStateOf<Precio?>(null) }
     var verPedido by remember { mutableStateOf(false) }
@@ -162,6 +165,11 @@ fun PreciosScreen(vm: PreciosViewModel) {
                                 text = { Text("Operadores (naves y puestos)") },
                                 leadingIcon = { Icon(Icons.Default.Place, null) },
                                 onClick = { menu = false; verOperadores = true; vm.cargarOperadores() },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Compartir la app") },
+                                leadingIcon = { Icon(Icons.Default.Share, null) },
+                                onClick = { menu = false; compartirApp(ctx) },
                             )
                             DropdownMenuItem(
                                 text = { Text("Ayuda: qué significa cada dato") },
@@ -372,4 +380,17 @@ private fun PantallaError(msg: String, reintentar: () -> Unit) {
         Text(msg, Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.bodySmall)
         Button(onClick = reintentar) { Text("Reintentar") }
     }
+}
+
+/** Página de descarga con los pasos para instalar (GitHub Pages). */
+const val PAGINA_DESCARGA = "https://ajpfox10.github.io/precios-mercado/"
+
+/** Manda por WhatsApp (o lo que elija) el link de la página de descarga. */
+fun compartirApp(ctx: android.content.Context) {
+    val texto = "Te paso la app Precios Mercado Central: precios mayoristas de frutas y verduras del " +
+        "Mercado Central, actualizados todos los días, y para armar tu pedido.\n\n" +
+        "Bajala gratis desde acá (tiene los pasos para instalarla):\n$PAGINA_DESCARGA"
+    val i = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+        .putExtra(android.content.Intent.EXTRA_TEXT, texto)
+    ctx.startActivity(android.content.Intent.createChooser(i, "Compartir la app"))
 }

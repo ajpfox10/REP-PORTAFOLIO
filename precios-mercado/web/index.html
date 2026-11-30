@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Precios Mercado Central – App para Android</title>
+<meta name="description" content="App gratis con los precios mayoristas de frutas y verduras del Mercado Central de Buenos Aires, actualizados todos los días, y para armar tu pedido.">
+<meta property="og:title" content="Precios Mercado Central – App para Android">
+<meta property="og:description" content="Precios mayoristas de frutas y verduras del Mercado Central, todos los días. Gratis.">
+<meta name="theme-color" content="#2E7D32">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%232E7D32'/%3E%3Cpath d='M50 22c15 4 23 17 19 32-4 12-15 15-26 12-10-4-13-15-10-26 4-9 9-15 17-18z' fill='%23fff'/%3E%3Ccircle cx='34' cy='72' r='6' fill='%23FFB300'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --verde: #2E7D32; --verde-osc: #1B5E20; --verde-claro: #E8F5E9; --ambar: #FFB300;
+    --texto: #1c1f1c; --gris: #5f665f; --borde: #dfe5df; --fondo: #f6f8f6; --blanco: #fff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --texto: #e8ece8; --gris: #a9b2a9; --borde: #2f382f; --fondo: #121512; --blanco: #1b201b; --verde-claro: #1f3321; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--texto); background: var(--fondo); }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 0 18px; }
+  header { background: var(--verde); color: #fff; padding: 28px 0 34px; }
+  .marca { display: flex; gap: 14px; align-items: center; }
+  .marca svg { width: 56px; height: 56px; flex: none; }
+  h1 { font-size: 1.6rem; line-height: 1.2; margin: 0; }
+  header p { margin: 10px 0 0; opacity: .92; }
+  .boton { display: block; text-align: center; background: var(--ambar); color: #1c1300; font-weight: 700; font-size: 1.15rem;
+           text-decoration: none; padding: 16px; border-radius: 14px; margin-top: 22px; box-shadow: 0 2px 0 rgba(0,0,0,.15); }
+  .boton:active { transform: translateY(1px); }
+  .version { text-align: center; font-size: .9rem; margin-top: 8px; opacity: .9; }
+  section { padding: 26px 0 4px; }
+  h2 { font-size: 1.25rem; margin: 0 0 12px; color: var(--verde); }
+  @media (prefers-color-scheme: dark) { h2 { color: #81C784; } }
+  .paso { background: var(--blanco); border: 1px solid var(--borde); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+  .paso h3 { margin: 0 0 6px; font-size: 1.05rem; display: flex; gap: 10px; align-items: center; }
+  .num { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--verde); color: #fff; display: grid; place-items: center; font-size: .95rem; }
+  .paso p { margin: 6px 0; color: var(--gris); }
+  /* Imitación simple de un aviso de Android, para mostrar qué tocar */
+  .aviso { margin: 12px auto 4px; max-width: 320px; background: #fff; color: #1f1f1f; border-radius: 22px; padding: 18px 20px 12px;
+           box-shadow: 0 4px 18px rgba(0,0,0,.14); border: 1px solid #e2e2e2; font-size: .93rem; }
+  .aviso b { display: block; font-size: 1.02rem; margin-bottom: 6px; }
+  .aviso .acciones { display: flex; justify-content: flex-end; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
+  .aviso .acc { padding: 6px 10px; border-radius: 18px; color: #3c4a3d; font-weight: 600; font-size: .9rem; }
+  .aviso .acc.toca { background: var(--verde); color: #fff; outline: 3px solid var(--ambar); outline-offset: 2px; }
+  .aviso .interruptor { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; padding: 8px 0; border-top: 1px solid #eee; }
+  .sw { width: 38px; height: 22px; border-radius: 11px; background: var(--verde); position: relative; outline: 3px solid var(--ambar); outline-offset: 2px; }
+  .sw::after { content: ""; position: absolute; right: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; }
+  .nota { font-size: .85rem; color: var(--gris); text-align: center; margin: 4px 0 0; }
+  ul.lista { padding-left: 20px; margin: 0; }
+  ul.lista li { margin: 6px 0; }
+  .caja { background: var(--verde-claro); border-radius: 14px; padding: 14px 16px; }
+  .alerta { background: #FFF8E1; color: #4a3b00; border: 1px solid #FFE082; border-radius: 14px; padding: 14px 16px; }
+  footer { padding: 30px 0 40px; color: var(--gris); font-size: .85rem; }
+  a { color: var(--verde); }
+  @media (prefers-color-scheme: dark) { a { color: #81C784; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="marca">
+      <svg viewBox="0 0 108 108" aria-hidden="true"><rect width="108" height="108" rx="24" fill="#fff" fill-opacity=".14"/>
+        <path d="M54,30 C70,34 78,48 74,64 C70,76 58,80 46,76 C36,72 32,60 36,48 C40,38 46,32 54,30 Z" fill="#fff"/>
+        <path d="M42,72 C50,60 58,50 68,40 L70,42 C60,52 52,62 45,74 Z" fill="#2E7D32"/>
+        <circle cx="40" cy="78" r="6" fill="#FFB300"/></svg>
+      <div>
+        <h1>Precios Mercado Central</h1>
+        <div>App gratis para Android</div>
+      </div>
+    </div>
+    <p>Los precios mayoristas de frutas y verduras del Mercado Central de Buenos Aires, actualizados todos los días. Armá tu pedido por bulto y mirá si los precios suben o bajan.</p>
+    <a class="boton" id="descargar" href="https://raw.githubusercontent.com/ajpfox10/REP-PORTAFOLIO/main/precios-mercado/release/PreciosMercadoCentral.apk">⬇ Descargar la app</a>
+    <div class="version" id="version">Archivo de 1,2 MB · Android 8 o más nuevo</div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section>
+    <h2>Cómo instalarla (2 minutos)</h2>
+    <p style="margin-top:0;color:var(--gris)">Como no está en Play Store, el teléfono pide un par de permisos la primera vez. Es normal: seguí estos pasos.</p>
+
+    <div class="paso">
+      <h3><span class="num">1</span> Tocá “Descargar la app”</h3>
+      <p>Si el navegador avisa que el archivo puede ser peligroso, elegí descargarlo igual:</p>
+      <div class="aviso">
+        <b>¿Quieres descargar el archivo de todos modos?</b>
+        Este tipo de archivo puede dañar tu dispositivo.
+        <div class="acciones"><span class="acc">Cancelar</span><span class="acc toca">Descargar de todos modos</span></div>
+      </div>
+    </div>
+
+    <div class="paso">
+      <h3><span class="num">2</span> Abrí el archivo</h3>
+      <p>Tocá la notificación de descarga, o buscá <b>PreciosMercadoCentral.apk</b> en la carpeta <b>Descargas</b>.</p>
+    </div>
+
+    <div class="paso">
+      <h3><span class="num">3</span> Permití instalar desde esa app</h3>
+      <p>La primera vez aparece este aviso. Tocá <b>Configuración</b>, activá la opción y volvé atrás:</p>
+      <div class="aviso">
+        <b>Por tu seguridad, el teléfono no puede instalar apps desconocidas de esta fuente.</b>
+        <div class="acciones"><span class="acc">Cancelar</span><span class="acc toca">Configuración</span></div>
+      </div>
+      <div class="aviso">
+        <div class="interruptor"><span>Permitir de esta fuente</span><span class="sw"></span></div>
+      </div>
+      <p class="nota">Los nombres cambian un poco según la marca del teléfono.</p>
+    </div>
+
+    <div class="paso">
+      <h3><span class="num">4</span> Tocá “Instalar”</h3>
+      <p>Si aparece un aviso de Play Protect, tocá <b>Más detalles</b> y después <b>Instalar de todas formas</b>:</p>
+      <div class="aviso">
+        <b>App bloqueada para proteger tu dispositivo</b>
+        Esta app podría ser insegura porque su desarrollador es desconocido.
+        <div class="acciones"><span class="acc toca">Más detalles</span><span class="acc">Aceptar</span></div>
+      </div>
+      <div class="aviso">
+        <div class="acciones" style="justify-content:flex-start;margin-top:0"><span class="acc toca">Instalar de todas formas</span></div>
+      </div>
+      <p>¡Listo! Buscala en el teléfono como <b>Precios Mercado Central</b>.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>¿Por qué el teléfono avisa?</h2>
+    <div class="caja">
+      <p style="margin-top:0">Android avisa con <b>cualquier</b> app que no viene de Play Store. No quiere decir que tenga algo malo.</p>
+      <ul class="lista">
+        <li>No pide cuenta, ni datos personales, ni acceso a fotos, contactos o ubicación.</li>
+        <li>Solo usa <b>Internet</b> (para bajar los precios) y el permiso de <b>instalar apps</b>, que usa únicamente para actualizarse a sí misma.</li>
+        <li>El código es abierto: <a href="https://github.com/ajpfox10/REP-PORTAFOLIO/tree/main/precios-mercado">se puede ver en GitHub</a>.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2>Qué hace</h2>
+    <ul class="lista">
+      <li><b>Precios del día</b> de frutas y hortalizas: mínimo, más común (modal) y máximo, por bulto y por kilo.</li>
+      <li><b>Pedido por bulto</b>: elegís qué precio pagás, cuántos bultos, y ves el total.</li>
+      <li><b>Mis pedidos</b>: guardás pedidos y tildás lo que ya compraste.</li>
+      <li><b>Gráfico</b>: cómo subió o bajó cada precio en el mes o en los últimos 6 meses.</li>
+      <li><b>Operadores</b>: buscá empresas del Mercado y en qué nave y puesto están.</li>
+      <li>Se <b>actualiza sola</b>: cuando sale una versión nueva, te avisa al abrirla.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>¿Ya la tenías instalada?</h2>
+    <div class="alerta">
+      Si tenés la versión <b>0.6 o anterior</b>, primero <b>desinstalala</b> (mantené apretado el ícono → Desinstalar) y después instalá esta.
+      La versión 0.7 cambió de firma y Android no deja instalarla encima de las anteriores. Se borra el pedido guardado.
+      De la 0.7 en adelante se actualiza sola sin desinstalar.
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    Los precios salen de la página oficial de precios mayoristas del
+    <a href="https://www.mercadocentral.gob.ar/informaci%C3%B3n/precios-mayoristas">Mercado Central de Buenos Aires</a>.
+    Esta app no es oficial ni está hecha por el Mercado Central.
+  </div>
+</footer>
+
+<script>
+  // Muestra la versión publicada (la misma que usa la app para actualizarse)
+  fetch("https://raw.githubusercontent.com/ajpfox10/REP-PORTAFOLIO/main/precios-mercado/release/version.json?t=" + Date.now())
+    .then(r => r.json())
+    .then(v => {
+      document.getElementById("version").textContent = "Versión " + v.versionName + " · 1,2 MB · Android 8 o más nuevo";
+    })
+    .catch(() => {});
+</script>
+</body>
+</html>
