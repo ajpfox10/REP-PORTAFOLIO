@@ -1,7 +1,7 @@
 {
-    "versionCode":  5,
-    "versionName":  "0.5",
+    "versionCode":  6,
+    "versionName":  "0.6",
     "apk":  "https://raw.githubusercontent.com/ajpfox10/REP-PORTAFOLIO/main/precios-mercado/release/PreciosMercadoCentral.apk",
-    "sha256":  "1de65de49e486f5ce6faa23463b602048dd2ab7966a5a1b980d644d9546a7d64",
-    "notas":  "- Grafico de precios: toca un producto y \"Ver como vario el precio\", o el nombre de la especie. Este mes, 3 o 6 meses, con cuanto subio o bajo.\n- Ayuda (icono i arriba): que es minimo, modal y maximo, cada dato del Excel y la tabla oficial de codigos.\n- Los codigos ahora se ven con nombre: Caja, Elegido, Invernaculo, etc."
+    "sha256":  "da1616a8bdf261a804be32995fb184c33c90b5b3cd02b4e229d822f8ff3befb8",
+    "notas":  "- Operadores del Mercado (menu de 3 puntos arriba): busca empresas por nombre, CUIT o puesto y filtra por nave. Muestra \"Nave 11 - modulo 24\" en vez de P11M24.\n- La Ayuda y Buscar actualizacion ahora estan en ese mismo menu."
 }

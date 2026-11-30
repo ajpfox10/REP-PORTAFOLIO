@@ -9,6 +9,7 @@ import ar.precios.mercadocentral.data.AlmacenPedido
 import ar.precios.mercadocentral.data.Codigos
 import ar.precios.mercadocentral.data.InfoVersion
 import ar.precios.mercadocentral.data.ItemPedido
+import ar.precios.mercadocentral.data.Operador
 import ar.precios.mercadocentral.data.Parser
 import ar.precios.mercadocentral.data.PedidoGuardado
 import ar.precios.mercadocentral.data.Precio
@@ -18,6 +19,7 @@ import ar.precios.mercadocentral.data.PlanillaDia
 import ar.precios.mercadocentral.data.PuntoPrecio
 import ar.precios.mercadocentral.data.Series
 import ar.precios.mercadocentral.data.Repositorio
+import ar.precios.mercadocentral.data.RepositorioOperadores
 import ar.precios.mercadocentral.data.Rubro
 import ar.precios.mercadocentral.data.ZipMensual
 import kotlinx.coroutines.Dispatchers
@@ -300,7 +302,36 @@ class PreciosViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
     }
+
+    // ---- Operadores (naves y puestos) ----
+
+    private val repoOperadores = RepositorioOperadores(app.filesDir)
+    private val _operadores = MutableStateFlow(EstadoOperadores())
+    val operadores: StateFlow<EstadoOperadores> = _operadores
+
+    /** Carga el listado (de lo guardado si tiene menos de una semana). `forzar` = volver a bajarlo. */
+    fun cargarOperadores(forzar: Boolean = false) {
+        if (_operadores.value.cargando) return
+        if (!forzar && _operadores.value.operadores.isNotEmpty()) return
+        _operadores.update { it.copy(cargando = true, error = null) }
+        viewModelScope.launch {
+            try {
+                val r = repoOperadores.cargar(forzar)
+                _operadores.value = EstadoOperadores(operadores = r.operadores, actualizado = r.actualizado, aviso = r.aviso)
+            } catch (e: Exception) {
+                _operadores.update { it.copy(cargando = false, error = "No pude bajar el listado de operadores: ${e.message}") }
+            }
+        }
+    }
 }
+
+data class EstadoOperadores(
+    val cargando: Boolean = false,
+    val operadores: List<Operador> = emptyList(),
+    val actualizado: Long? = null,
+    val aviso: String? = null,
+    val error: String? = null,
+)
 
 data class EstadoGrafico(
     val titulo: String,

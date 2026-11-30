@@ -1,3 +1,2 @@
-- Grafico de precios: toca un producto y "Ver como vario el precio", o el nombre de la especie. Este mes, 3 o 6 meses, con cuanto subio o bajo.
-- Ayuda (icono i arriba): que es minimo, modal y maximo, cada dato del Excel y la tabla oficial de codigos.
-- Los codigos ahora se ven con nombre: Caja, Elegido, Invernaculo, etc.
+- Operadores del Mercado (menu de 3 puntos arriba): busca empresas por nombre, CUIT o puesto y filtra por nave. Muestra "Nave 11 - modulo 24" en vez de P11M24.
+- La Ayuda y Buscar actualizacion ahora estan en ese mismo menu.

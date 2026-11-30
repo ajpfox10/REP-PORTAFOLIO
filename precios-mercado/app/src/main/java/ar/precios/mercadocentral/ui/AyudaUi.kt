@@ -42,7 +42,9 @@ fun AyudaSheet(onCerrar: () -> Unit) {
 
             Seccion("¿Dice en qué nave o puesto?")
             Parrafo("No. Las planillas son un relevamiento del Departamento de Estadísticas y Precios del Mercado: dan el precio general de cada producto, sin nave, puesto ni vendedor. Sirven de referencia para saber si lo que te cobran está bien.")
-            Parrafo("La venta frutihortícola mayorista está en las Naves 1 a 12. La web del Mercado tiene un listado de operadores activos con sus espacios, pero no dice qué vende cada uno.")
+            Parrafo("La venta frutihortícola mayorista está en las Naves 1 a 12. En el menú ⋮ → \"Operadores (naves y puestos)\" está el listado oficial de operadores activos con sus puestos: se busca por nombre, CUIT o puesto, y se filtra por nave. El listado no dice qué vende cada uno.")
+            Item("P11M24", "Nave 11, módulo 24. P01 a P12 son las 12 naves (cada una tiene 54 módulos).")
+            Item("Otros códigos", "PEV, SA, TI, ESTP, PS… son otros sectores del Mercado que la web no explica; se muestran tal cual.")
 
             Seccion("Qué es cada dato")
             Item("Especie", "el producto: banana, tomate, papa…")

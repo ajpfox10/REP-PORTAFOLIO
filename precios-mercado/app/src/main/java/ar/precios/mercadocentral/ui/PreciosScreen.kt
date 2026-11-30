@@ -22,6 +22,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
@@ -29,6 +31,8 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -83,6 +87,8 @@ fun PreciosScreen(vm: PreciosViewModel) {
     var verPedido by remember { mutableStateOf(false) }
     var verMisPedidos by remember { mutableStateOf(false) }
     var verAyuda by remember { mutableStateOf(false) }
+    var verOperadores by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
 
     elegido?.let { p ->
         CantidadDialog(
@@ -119,6 +125,10 @@ fun PreciosScreen(vm: PreciosViewModel) {
     val grafico by vm.grafico.collectAsStateWithLifecycle()
     grafico?.let { GraficoSheet(it, onMeses = vm::cambiarMesesGrafico, onCerrar = vm::cerrarGrafico) }
     if (verAyuda) AyudaSheet(onCerrar = { verAyuda = false })
+    val ops by vm.operadores.collectAsStateWithLifecycle()
+    if (verOperadores) {
+        OperadoresSheet(ops, onActualizar = { vm.cargarOperadores(forzar = true) }, onCerrar = { verOperadores = false })
+    }
 
     Scaffold(
         bottomBar = {
@@ -137,14 +147,33 @@ fun PreciosScreen(vm: PreciosViewModel) {
                     }
                 },
                 actions = {
-                    IconButton(onClick = { verAyuda = true }) {
-                        Icon(Icons.Default.Info, contentDescription = "Ayuda")
-                    }
                     IconButton(onClick = { verMisPedidos = true }) {
                         Icon(Icons.AutoMirrored.Filled.List, contentDescription = "Mis pedidos")
                     }
                     IconButton(onClick = vm::actualizar, enabled = !e.cargando) {
                         Icon(Icons.Default.Refresh, contentDescription = "Actualizar")
+                    }
+                    Box {
+                        IconButton(onClick = { menu = true }) {
+                            Icon(Icons.Default.MoreVert, contentDescription = "Más opciones")
+                        }
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            DropdownMenuItem(
+                                text = { Text("Operadores (naves y puestos)") },
+                                leadingIcon = { Icon(Icons.Default.Place, null) },
+                                onClick = { menu = false; verOperadores = true; vm.cargarOperadores() },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Ayuda: qué significa cada dato") },
+                                leadingIcon = { Icon(Icons.Default.Info, null) },
+                                onClick = { menu = false; verAyuda = true },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Buscar actualización") },
+                                leadingIcon = { Icon(Icons.Default.Refresh, null) },
+                                onClick = { menu = false; vm.buscarActualizacion(manual = true) },
+                            )
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
