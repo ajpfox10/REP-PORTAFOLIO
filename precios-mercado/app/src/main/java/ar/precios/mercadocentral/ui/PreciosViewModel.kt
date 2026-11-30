@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import ar.precios.mercadocentral.BuildConfig
 import ar.precios.mercadocentral.data.Actualizador
 import ar.precios.mercadocentral.data.AlmacenPedido
+import ar.precios.mercadocentral.data.Codigos
 import ar.precios.mercadocentral.data.InfoVersion
 import ar.precios.mercadocentral.data.ItemPedido
 import ar.precios.mercadocentral.data.Parser
@@ -14,6 +15,8 @@ import ar.precios.mercadocentral.data.Precio
 import ar.precios.mercadocentral.data.clave
 import ar.precios.mercadocentral.data.descripcion
 import ar.precios.mercadocentral.data.PlanillaDia
+import ar.precios.mercadocentral.data.PuntoPrecio
+import ar.precios.mercadocentral.data.Series
 import ar.precios.mercadocentral.data.Repositorio
 import ar.precios.mercadocentral.data.Rubro
 import ar.precios.mercadocentral.data.ZipMensual
@@ -228,7 +231,90 @@ class PreciosViewModel(app: Application) : AndroidViewModel(app) {
     fun cerrarActualizacion() {
         _actualizacion.value = EstadoActualizacion()
     }
+
+    // ---- Gráfico de evolución de precios ----
+
+    private val _grafico = MutableStateFlow<EstadoGrafico?>(null)
+    val grafico: StateFlow<EstadoGrafico?> = _grafico
+    /** Planillas ya leídas, para no volver a leer el mismo Excel al cambiar de gráfico. */
+    private val planillasLeidas = java.util.concurrent.ConcurrentHashMap<Pair<Rubro, LocalDate>, PlanillaDia>()
+    private var trabajoGrafico: kotlinx.coroutines.Job? = null
+
+    /** Gráfico de un producto exacto (precio por bulto). */
+    fun graficoProducto(p: Precio) {
+        val r = _estado.value.rubro
+        val titulo = p.especie.lowercase().replaceFirstChar { it.uppercase() }
+        val kg = if (p.kg > 0) " de ${p.kg.toString().removeSuffix(".0")} kg" else ""
+        abrirGrafico(
+            EstadoGrafico(
+                titulo = titulo, subtitulo = "${p.descripcion()} · ${Codigos.envase(p.envase)}$kg · precio por bulto",
+                unidad = " por bulto", rubro = r, clave = p.clave(r), especie = p.especie,
+            )
+        )
+    }
+
+    /** Gráfico del promedio de toda la especie ($/kg). */
+    fun graficoEspecie(especie: String) {
+        val r = _estado.value.rubro
+        abrirGrafico(
+            EstadoGrafico(
+                titulo = especie.lowercase().replaceFirstChar { it.uppercase() },
+                subtitulo = "Promedio de todas las variedades y procedencias · por kilo",
+                unidad = "/kg", rubro = r, clave = null, especie = especie,
+            )
+        )
+    }
+
+    fun cambiarMesesGrafico(meses: Int) {
+        _grafico.value?.let { abrirGrafico(it.copy(meses = meses)) }
+    }
+
+    fun cerrarGrafico() {
+        trabajoGrafico?.cancel()
+        _grafico.value = null
+    }
+
+    private fun abrirGrafico(base: EstadoGrafico) {
+        trabajoGrafico?.cancel()
+        _grafico.value = base.copy(cargando = true, error = null, puntos = emptyList())
+        trabajoGrafico = viewModelScope.launch {
+            try {
+                val actual = zips[base.rubro]
+                val meses = if (base.meses <= 1) {
+                    listOfNotNull(actual?.let { Series.soloDelMesPrincipal(it) })
+                } else {
+                    repo.historico(base.rubro, base.meses, actual)
+                }
+                val puntos = withContext(Dispatchers.Default) {
+                    val planillas = meses.flatMap { z -> z.dias.entries }.map { (d, b) ->
+                        planillasLeidas.getOrPut(base.rubro to d) { Parser.planilla(b, d) }
+                    }
+                    if (base.clave != null) Series.producto(planillas, base.rubro, base.clave)
+                    else Series.especie(planillas, base.especie)
+                }
+                _grafico.value = base.copy(cargando = false, puntos = puntos)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _grafico.value = base.copy(cargando = false, error = "No pude armar el gráfico: ${e.message}")
+            }
+        }
+    }
 }
+
+data class EstadoGrafico(
+    val titulo: String,
+    val subtitulo: String,
+    val unidad: String,
+    val rubro: Rubro,
+    /** Clave del producto; null = promedio de la especie. */
+    val clave: String?,
+    val especie: String,
+    val meses: Int = 1,
+    val cargando: Boolean = false,
+    val error: String? = null,
+    val puntos: List<PuntoPrecio> = emptyList(),
+)
 
 data class EstadoActualizacion(
     val info: InfoVersion? = null,

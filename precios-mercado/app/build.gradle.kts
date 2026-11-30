@@ -14,8 +14,8 @@ android {
         applicationId = "ar.precios.mercadocentral"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.4"
+        versionCode = 5
+        versionName = "0.5"
     }
 
     // Clave de firma FIJA: todas las versiones tienen que firmarse con la misma

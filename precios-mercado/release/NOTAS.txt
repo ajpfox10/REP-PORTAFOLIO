@@ -1,3 +1,3 @@
-- Mis pedidos: guarda el pedido con nombre y fecha.
-- Tilda cada producto cuando lo compras; muestra lo comprado y lo que falta.
-- Marcar todo como comprado, volver a pedir, compartir o borrar un pedido guardado.
+- Grafico de precios: toca un producto y "Ver como vario el precio", o el nombre de la especie. Este mes, 3 o 6 meses, con cuanto subio o bajo.
+- Ayuda (icono i arriba): que es minimo, modal y maximo, cada dato del Excel y la tabla oficial de codigos.
+- Los codigos ahora se ven con nombre: Caja, Elegido, Invernaculo, etc.

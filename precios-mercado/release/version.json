@@ -1,7 +1,7 @@
 {
-    "versionCode":  4,
-    "versionName":  "0.4",
+    "versionCode":  5,
+    "versionName":  "0.5",
     "apk":  "https://raw.githubusercontent.com/ajpfox10/REP-PORTAFOLIO/main/precios-mercado/release/PreciosMercadoCentral.apk",
-    "sha256":  "d0554d3e6e227b27a8dbdf0f7b99599731108434be0a8a9cca61b20f5f4a21ec",
-    "notas":  "- Mis pedidos: guarda el pedido con nombre y fecha.\n- Tilda cada producto cuando lo compras; muestra lo comprado y lo que falta.\n- Marcar todo como comprado, volver a pedir, compartir o borrar un pedido guardado."
+    "sha256":  "1de65de49e486f5ce6faa23463b602048dd2ab7966a5a1b980d644d9546a7d64",
+    "notas":  "- Grafico de precios: toca un producto y \"Ver como vario el precio\", o el nombre de la especie. Este mes, 3 o 6 meses, con cuanto subio o bajo.\n- Ayuda (icono i arriba): que es minimo, modal y maximo, cada dato del Excel y la tabla oficial de codigos.\n- Los codigos ahora se ven con nombre: Caja, Elegido, Invernaculo, etc."
 }

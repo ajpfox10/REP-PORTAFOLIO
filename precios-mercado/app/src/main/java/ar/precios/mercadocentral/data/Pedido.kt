@@ -51,8 +51,11 @@ fun Precio.clave(rubro: Rubro) =
     listOf(rubro.name, especie, variedad, procedencia, envase, kg, calidad, tamano, grado).joinToString("|")
 
 fun Precio.descripcion() =
-    listOf(variedad, procedencia, calidad.ifBlank { null }?.let { "cal. $it" }, tamano, grado)
-        .filter { !it.isNullOrBlank() }.joinToString(" · ")
+    listOf(
+        variedad, procedencia,
+        calidad.ifBlank { null }?.let { Codigos.calidad(it) },
+        tamano, Codigos.grado(grado),
+    ).filter { !it.isNullOrBlank() }.joinToString(" · ")
 
 /** Pasa pedidos a JSON y de vuelta (separado para poder testearlo). */
 object PedidoJson {

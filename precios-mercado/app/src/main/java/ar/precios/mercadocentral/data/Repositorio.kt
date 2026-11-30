@@ -38,6 +38,31 @@ class Repositorio(private val dirCache: File) {
         }
     }
 
+    /**
+     * Los ZIP de los últimos `meses` meses (para el gráfico), ya filtrados a su mes.
+     * Los meses pasados no cambian, así que quedan guardados en el teléfono y se bajan una sola vez.
+     * `actual` = el ZIP del mes en curso que ya está cargado (se reusa, no se vuelve a bajar).
+     */
+    suspend fun historico(rubro: Rubro, meses: Int, actual: ZipMensual?): List<ZipMensual> =
+        withContext(Dispatchers.IO) {
+            val html = String(bajar(PAGINA), Charsets.UTF_8)
+            val links = Parser.ultimosZips(Parser.linksZip(html), rubro, meses)
+            if (links.isEmpty()) error("No encontré ZIP de ${rubro.titulo} en la página")
+            val dirHist = File(dirCache, "historico").apply { mkdirs() }
+            links.mapIndexed { i, link ->
+                val nombre = java.net.URLDecoder.decode(link.url.substringAfterLast('/'), "UTF-8")
+                val zip = if (i == 0 && actual != null && actual.nombre == nombre) {
+                    actual
+                } else {
+                    val f = File(dirHist, nombre.replace(Regex("[^A-Za-z0-9._-]"), "_"))
+                    // El mes en curso se vuelve a bajar (suma días); los anteriores salen del guardado
+                    val bytes = if (i > 0 && f.exists()) f.readBytes() else bajar(link.url).also { f.writeBytes(it) }
+                    Parser.abrirZip(bytes, rubro, nombre)
+                }
+                Series.soloDelMes(zip, link.anio, link.mes)
+            }
+        }
+
     private fun archivo(r: Rubro) = File(dirCache, "${r.name.lowercase()}.zip")
     private fun archivoNombre(r: Rubro) = File(dirCache, "${r.name.lowercase()}.txt")
 

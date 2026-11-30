@@ -2,6 +2,7 @@ package ar.precios.mercadocentral.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
@@ -46,6 +48,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import ar.precios.mercadocentral.BuildConfig
+import ar.precios.mercadocentral.data.Codigos
 import ar.precios.mercadocentral.data.ItemPedido
 import ar.precios.mercadocentral.data.clave
 import androidx.compose.ui.Alignment
@@ -79,6 +82,7 @@ fun PreciosScreen(vm: PreciosViewModel) {
     var elegido by remember { mutableStateOf<Precio?>(null) }
     var verPedido by remember { mutableStateOf(false) }
     var verMisPedidos by remember { mutableStateOf(false) }
+    var verAyuda by remember { mutableStateOf(false) }
 
     elegido?.let { p ->
         CantidadDialog(
@@ -86,6 +90,7 @@ fun PreciosScreen(vm: PreciosViewModel) {
             actual = pedido[p.clave(e.rubro)],
             onGuardar = { b, k, precio, tipo -> vm.ponerCantidad(p, e.rubro, b, k, precio, tipo) },
             onCerrar = { elegido = null },
+            onGrafico = { elegido = null; vm.graficoProducto(p) },
         )
     }
     if (verPedido && pedido.isNotEmpty()) {
@@ -111,6 +116,9 @@ fun PreciosScreen(vm: PreciosViewModel) {
     }
     val act by vm.actualizacion.collectAsStateWithLifecycle()
     ActualizacionDialog(act, onBajar = vm::bajarActualizacion, onCerrar = vm::cerrarActualizacion)
+    val grafico by vm.grafico.collectAsStateWithLifecycle()
+    grafico?.let { GraficoSheet(it, onMeses = vm::cambiarMesesGrafico, onCerrar = vm::cerrarGrafico) }
+    if (verAyuda) AyudaSheet(onCerrar = { verAyuda = false })
 
     Scaffold(
         bottomBar = {
@@ -129,6 +137,9 @@ fun PreciosScreen(vm: PreciosViewModel) {
                     }
                 },
                 actions = {
+                    IconButton(onClick = { verAyuda = true }) {
+                        Icon(Icons.Default.Info, contentDescription = "Ayuda")
+                    }
                     IconButton(onClick = { verMisPedidos = true }) {
                         Icon(Icons.AutoMirrored.Filled.List, contentDescription = "Mis pedidos")
                     }
@@ -217,7 +228,7 @@ fun PreciosScreen(vm: PreciosViewModel) {
                         }
                         grupos.forEach { (especie, lista) ->
                             stickyHeader(key = "h_$especie") {
-                                Encabezado(especie, p.promedios[especie])
+                                Encabezado(especie, p.promedios[especie]) { vm.graficoEspecie(especie) }
                             }
                             items(lista) { fila ->
                                 Fila(fila, pedido[fila.clave(e.rubro)]) { elegido = fila }
@@ -245,11 +256,12 @@ fun PreciosScreen(vm: PreciosViewModel) {
 }
 
 @Composable
-private fun Encabezado(especie: String, promedio: Double?) {
+private fun Encabezado(especie: String, promedio: Double?, onGrafico: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.secondaryContainer)
+            .clickable(onClick = onGrafico)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -260,7 +272,7 @@ private fun Encabezado(especie: String, promedio: Double?) {
             modifier = Modifier.weight(1f),
         )
         if (promedio != null && promedio > 0) {
-            Text("prom. ${pesos(promedio)}/kg", style = MaterialTheme.typography.labelLarge)
+            Text("prom. ${pesos(promedio)}/kg  📈", style = MaterialTheme.typography.labelLarge)
         }
     }
 }
@@ -294,10 +306,10 @@ private fun Fila(p: Precio, enPedido: ItemPedido?, onClick: () -> Unit) {
                 )
                 val kg = if (p.kg > 0) " ${num(p.kg)} kg" else ""
                 val det = listOfNotNull(
-                    (p.envase + kg).trim().ifBlank { null },
-                    p.calidad.ifBlank { null }?.let { "cal. $it" },
+                    (Codigos.envase(p.envase) + kg).trim().ifBlank { null },
+                    p.calidad.ifBlank { null }?.let { Codigos.calidad(it) },
                     p.tamano.ifBlank { null },
-                    p.grado.ifBlank { null },
+                    Codigos.grado(p.grado).ifBlank { null },
                 ).joinToString(" · ")
                 Text(det, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(

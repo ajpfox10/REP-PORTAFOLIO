@@ -51,6 +51,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import ar.precios.mercadocentral.data.Codigos
 import ar.precios.mercadocentral.data.ItemPedido
 import ar.precios.mercadocentral.data.Precio
 import ar.precios.mercadocentral.data.descripcion
@@ -111,6 +112,7 @@ fun CantidadDialog(
     actual: ItemPedido?,
     onGuardar: (bultos: Int, kilos: Double, precioBulto: Double, tipoPrecio: String) -> Unit,
     onCerrar: () -> Unit,
+    onGrafico: () -> Unit = {},
 ) {
     // Precios de bulto que publica el Mercado Central para este producto.
     val opciones = listOf(
@@ -142,12 +144,15 @@ fun CantidadDialog(
             Column {
                 Text(precio.especie.lowercase().replaceFirstChar { it.uppercase() })
                 Text(precio.descripcion(), style = MaterialTheme.typography.bodyMedium)
+                TextButton(onClick = onGrafico, contentPadding = PaddingValues(0.dp)) {
+                    Text("📈 Ver cómo varió el precio")
+                }
             }
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 val kgBulto = if (precio.kg > 0) " de ${num(precio.kg)} kg" else ""
-                Text("Precio del bulto (${precio.envase}$kgBulto)", style = MaterialTheme.typography.labelMedium)
+                Text("Precio del bulto (${Codigos.envase(precio.envase)}$kgBulto)", style = MaterialTheme.typography.labelMedium)
                 // Elegir cuál de los precios del bulto se paga
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     (opciones.map { it.first } + "Otro").forEach { t ->

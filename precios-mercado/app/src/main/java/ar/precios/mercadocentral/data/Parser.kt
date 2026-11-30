@@ -41,6 +41,14 @@ object Parser {
         links.filter { it.rubro == rubro && it.mes > 0 && it.anio > 0 }
             .maxWithOrNull(compareBy<LinkZip>({ it.anio }, { it.mes }, { it.orden }))
 
+    /** Los ZIP de los últimos `n` meses de un rubro, del más nuevo al más viejo (uno por mes). */
+    fun ultimosZips(links: List<LinkZip>, rubro: Rubro, n: Int): List<LinkZip> =
+        links.filter { it.rubro == rubro && it.mes > 0 && it.anio > 0 }
+            .groupBy { it.anio * 12 + it.mes }
+            .mapValues { (_, l) -> l.maxBy { it.orden } }
+            .toSortedMap(compareByDescending { it })
+            .values.take(n)
+
     private val NOMBRE_XLS = Regex("""R([FH])(\d{2})(\d{2})(\d{2})\.XLS""", RegexOption.IGNORE_CASE)
 
     /** Abre el ZIP y separa los .XLS del rubro por fecha (nombre RFddmmaa / RHddmmaa). */
